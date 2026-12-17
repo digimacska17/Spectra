@@ -12,7 +12,7 @@
 <br/>
 
 > **Turn an ESP32 and a TCS3448 spectral sensor into a full browser-based instrument.**
-> No app. No Bluetooth. No cloud. Just WiFi and a browser.
+> Just WiFi and a browser.
 
 <br/>
 
