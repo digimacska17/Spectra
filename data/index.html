@@ -1,0 +1,1464 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spectra · TCS3448</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #07111c;
+  --bg-panel: #0e1e2d;
+  --bg-card: #132130;
+  --bg-input: #0a1825;
+  --border: #1e3549;
+  --border-soft: #162b3d;
+  --accent: #00b4d8;
+  --accent2: #0096c7;
+  --accent-glow: rgba(0,180,216,.18);
+  --success: #52e5a3;
+  --warning: #fbbf24;
+  --danger: #f87171;
+  --text: #e4eef5;
+  --text2: #8aabb9;
+  --text3: #5b7a8c;
+  --radius: 12px;
+  --radius-sm: 7px;
+  --font-mono: "Cascadia Code","Fira Code",Consolas,ui-monospace,monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{min-height:100dvh;background:var(--bg);color:var(--text);font:14px/1.55 "Segoe UI",Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;overflow-x:hidden}
+a{color:var(--accent);text-underline-offset:3px}
+button,input,select,textarea{font:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
+h1,h2,h3{letter-spacing:-.025em;font-weight:700}
+h1{font-size:clamp(20px,3.5vw,28px)}
+h2{font-size:16px}
+p{color:var(--text2);font-size:13px}
+
+/* ── HEADER ── */
+.header{flex-shrink:0;background:linear-gradient(180deg,#05101a 0%,var(--bg-panel) 100%);border-bottom:1px solid var(--border-soft);padding:0 24px}
+.header-inner{display:flex;align-items:center;justify-content:space-between;min-height:60px;gap:20px}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit}
+.brand-icon{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,#003d5b,#006a91);border:1px solid var(--accent2);display:flex;align-items:center;justify-content:center;box-shadow:0 0 12px var(--accent-glow)}
+.brand-name{font-size:17px;font-weight:800;letter-spacing:.06em}
+.brand-sub{display:block;font-size:9px;font-weight:600;letter-spacing:.2em;color:var(--text3);margin-top:-2px}
+.header-right{display:flex;align-items:center;gap:10px}
+.wifi-badge{display:flex;align-items:center;gap:7px;padding:4px 10px;background:var(--bg-card);border:1px solid var(--border);border-radius:20px;font-size:11px;color:var(--text2)}
+.wifi-badge .dot{width:6px;height:6px;border-radius:50%;background:var(--text3);flex-shrink:0}
+.wifi-badge.connected .dot{background:var(--success);box-shadow:0 0 6px var(--success)}
+.wifi-badge.ap .dot{background:var(--warning);box-shadow:0 0 6px var(--warning)}
+/* quick LED toggle in header */
+.led-quick{display:flex;align-items:center;gap:8px;padding:4px 12px;background:var(--bg-card);border:1px solid var(--border);border-radius:20px;font-size:11px;font-weight:700;color:var(--text2);cursor:pointer;transition:all 120ms}
+.led-quick.on{border-color:var(--warning);color:var(--warning);background:rgba(251,191,36,.08)}
+.led-quick .led-dot{width:8px;height:8px;border-radius:50%;background:var(--text3);flex-shrink:0}
+.led-quick.on .led-dot{background:var(--warning);box-shadow:0 0 8px var(--warning)}
+
+/* ── LAYOUT ── */
+.app-shell{display:flex;flex:1;min-height:0;overflow:hidden}
+.sidebar{width:185px;flex-shrink:0;background:var(--bg-panel);border-right:1px solid var(--border-soft);padding:18px 0;display:flex;flex-direction:column;overflow-y:auto}
+.nav-section{padding:0 12px;margin-bottom:4px}
+.nav-label{font-size:9px;font-weight:700;letter-spacing:.2em;color:var(--text3);text-transform:uppercase;padding:10px 8px 5px;display:block}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:var(--radius-sm);text-decoration:none;color:var(--text2);font-size:13px;font-weight:600;border:1px solid transparent;cursor:pointer;width:100%;text-align:left;background:none;margin-bottom:2px;transition:background 120ms,color 120ms}
+.nav-item:hover{background:var(--bg-card);color:var(--text)}
+.nav-item.active{background:var(--bg-card);color:var(--accent);border-color:var(--border);box-shadow:inset 3px 0 0 var(--accent)}
+.nav-item svg{flex-shrink:0;opacity:.7}
+.nav-item.active svg{opacity:1}
+.nav-divider{margin:6px 12px;border:none;border-top:1px solid var(--border-soft)}
+.main{flex:1;min-width:0;overflow-y:auto;padding:24px 26px 28px}
+
+/* ── VIEWS ── */
+.view{display:none}
+.view.active{display:block}
+.view-header{margin-bottom:20px}
+.view-header p{margin-top:4px;font-size:13px}
+
+/* ── CARDS ── */
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:20px 22px;margin-bottom:16px}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:12px}
+.card-header h2{font-size:14px}
+.card-badge{font-size:9px;font-weight:700;letter-spacing:.12em;padding:3px 8px;border-radius:20px;text-transform:uppercase;background:var(--border);color:var(--text3)}
+.card-badge.live{background:rgba(82,229,163,.12);color:var(--success)}
+.card-badge.edit{background:rgba(0,180,216,.1);color:var(--accent)}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:7px 14px;border:1px solid transparent;border-radius:var(--radius-sm);font-size:12px;font-weight:700;letter-spacing:.04em;cursor:pointer;transition:background 120ms,border-color 120ms,box-shadow 120ms;white-space:nowrap}
+.btn-primary{background:var(--accent2);color:#fff;border-color:var(--accent)}
+.btn-primary:hover:not(:disabled){background:var(--accent);box-shadow:0 0 14px var(--accent-glow)}
+.btn-ghost{background:transparent;color:var(--accent);border-color:var(--border)}
+.btn-ghost:hover:not(:disabled){background:var(--bg-panel)}
+.btn-danger{background:transparent;color:var(--danger);border-color:#5c2b2b}
+.btn-danger:hover:not(:disabled){background:rgba(248,113,113,.08)}
+.btn-warn{background:rgba(251,191,36,.1);color:var(--warning);border-color:rgba(251,191,36,.3)}
+.btn-warn:hover:not(:disabled){background:rgba(251,191,36,.2)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn-sm{min-height:28px;padding:4px 11px;font-size:11px}
+.btn-full{width:100%}
+.btn-group{display:flex;gap:8px;flex-wrap:wrap}
+
+/* ── FORM ── */
+.form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:11px;font-weight:600;color:var(--text2);letter-spacing:.04em}
+.field input,.field select{min-height:38px;padding:8px 11px;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);width:100%}
+.field input:focus,.field select:focus{border-color:var(--accent);outline:none}
+.field .hint{font-size:10px;color:var(--text3)}
+.input-unit{display:flex;align-items:center;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius-sm)}
+.input-unit input{border:none;background:transparent;flex:1}
+.input-unit input:focus{outline:none}
+.input-unit:focus-within{border-color:var(--accent)}
+.input-unit span{padding:0 10px 0 2px;color:var(--text3);font-size:11px}
+.form-footer{margin-top:18px;padding-top:16px;border-top:1px solid var(--border-soft)}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--border-soft)}
+.toggle-row:last-child{border-bottom:none}
+.toggle-row-label{font-size:13px}
+.toggle-row-label small{display:block;font-size:11px;color:var(--text3);margin-top:1px}
+.switch{position:relative;display:inline-flex;width:42px;height:23px;flex-shrink:0}
+.switch input{position:absolute;opacity:0;width:42px;height:23px;margin:0;cursor:pointer;z-index:1}
+.switch-track{position:absolute;inset:0;border-radius:20px;background:#1c3345;border:1px solid #304e62;transition:background 150ms}
+.switch-track::after{content:"";position:absolute;left:3px;top:3px;width:15px;height:15px;border-radius:50%;background:#6a8899;transition:transform 150ms,background 150ms}
+.switch input:checked+.switch-track{background:#004f72;border-color:var(--accent2)}
+.switch input:checked+.switch-track::after{transform:translateX(19px);background:var(--accent)}
+
+/* ── STATUS BADGES ── */
+.badge{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--text3)}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0}
+.badge-success{color:var(--success)}
+.badge-warning{color:var(--warning)}
+.badge-danger{color:var(--danger)}
+.badge-accent{color:var(--accent)}
+
+/* ── COLOR METRICS PANEL ── */
+.color-panel{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin-top:14px}
+.color-metric{background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 14px;display:flex;flex-direction:column;gap:3px}
+.color-metric-label{font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--text3);text-transform:uppercase}
+.color-metric-val{font:700 22px/1.2 var(--font-mono);color:var(--text);margin-top:2px}
+.color-metric-sub{font-size:10px;color:var(--text3)}
+.hex-swatch{display:flex;align-items:center;gap:10px}
+.hex-swatch-box{width:32px;height:32px;border-radius:6px;border:1px solid var(--border);flex-shrink:0;background:#888}
+.rgb-bars{display:flex;flex-direction:column;gap:5px;margin-top:6px}
+.rgb-bar-row{display:grid;grid-template-columns:14px 1fr 48px;align-items:center;gap:8px;font-size:11px}
+.rgb-bar-row span:first-child{font-weight:700;color:var(--text3)}
+.rgb-bar-track{height:8px;background:var(--bg-input);border-radius:4px;overflow:hidden}
+.rgb-bar-fill{height:100%;border-radius:4px}
+
+/* ── SPECTRAL CHART ── */
+.chart-wrap{position:relative;width:100%;margin-top:8px}
+.chart-wrap svg{display:block;width:100%;height:auto;overflow:visible}
+.chart-extrema{font-size:11px;color:var(--text2);margin-bottom:8px;min-height:24px}
+.chart-extreme{display:inline-block;margin-right:14px}
+.chart-max{color:var(--success)}
+.chart-min{color:var(--accent)}
+.chart-sat{color:var(--danger)}
+
+/* ── CALIBRATION ── */
+.cal-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+.cal-channel{background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px;display:flex;flex-direction:column;gap:3px}
+.cal-channel-name{font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--text3)}
+.cal-channel-nm{font-size:10px;color:var(--text3)}
+.cal-channel-live{font:700 14px var(--font-mono);color:var(--accent);margin:2px 0}
+.cal-channel input{width:100%;padding:4px 7px;background:var(--bg);border:1px solid var(--border);border-radius:4px;color:var(--text);font-size:12px}
+.cal-channel input:focus{border-color:var(--accent);outline:none}
+.cal-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.progress-bar-wrap{background:var(--bg-input);border-radius:20px;height:5px;overflow:hidden;margin-top:5px}
+.progress-bar{height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:20px;width:0%;transition:width 300ms}
+
+/* ── WIFI ── */
+.wifi-mode-tabs{display:flex;gap:5px;margin-bottom:18px}
+.tab-btn{flex:1;padding:9px 12px;border-radius:var(--radius-sm);background:var(--bg-input);border:1px solid var(--border);color:var(--text2);font-size:12px;font-weight:700;cursor:pointer;transition:all 120ms;text-align:center}
+.tab-btn.active{background:rgba(0,180,216,.12);border-color:var(--accent);color:var(--accent)}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+/* ── NOTICE ── */
+.notice{padding:11px 14px;border-radius:var(--radius-sm);font-size:12px;margin-bottom:12px;border-left:3px solid}
+.notice-info{background:rgba(0,180,216,.07);border-color:var(--accent);color:var(--text2)}
+.notice-warn{background:rgba(251,191,36,.07);border-color:var(--warning);color:var(--text2)}
+
+/* ── INFO PILLS ── */
+.info-pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.pill{background:var(--bg-input);border:1px solid var(--border);border-radius:20px;padding:4px 12px;font-size:11px}
+.pill strong{color:var(--accent);margin-right:4px}
+
+/* ── TOAST ── */
+.toast-area{position:fixed;bottom:18px;right:18px;z-index:999;display:flex;flex-direction:column;gap:7px}
+.toast{min-width:210px;max-width:340px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:11px 14px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.4);animation:slideIn 200ms ease}
+.toast.success{border-left:3px solid var(--success)}
+.toast.error{border-left:3px solid var(--danger)}
+.toast.info{border-left:3px solid var(--accent)}
+@keyframes slideIn{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
+
+/* ── DATA TABLE ── */
+.data-table{overflow-x:auto;margin-top:12px}
+.data-table table{width:100%;border-collapse:collapse;font-size:12px}
+.data-table th,.data-table td{padding:7px 8px;text-align:left;border-bottom:1px solid var(--border-soft)}
+.data-table th{color:var(--text3);font-weight:600}
+
+/* ── CFG TABLE ── */
+.cfg-grid{display:grid;grid-template-columns:1fr 1.2fr;gap:0;margin-top:8px}
+.cfg-row{display:contents}
+.cfg-row>*{padding:8px 0;border-bottom:1px solid var(--border-soft);font-size:12px}
+.cfg-row>dt{color:var(--text2)}
+.cfg-row>dd{text-align:right;font-weight:600}
+
+/* ── FOOTER ── */
+footer{flex-shrink:0;border-top:1px solid var(--border-soft);padding:8px 24px;display:flex;justify-content:space-between;font-size:10px;color:var(--text3);letter-spacing:.05em}
+
+/* ── RESPONSIVE ── */
+@media(max-width:720px){
+  .sidebar{width:50px;padding:14px 0}
+  .nav-label,.nav-item span,.brand-sub{display:none}
+  .nav-item{padding:10px;justify-content:center;border-radius:0;margin-bottom:0}
+  .main{padding:16px 12px}
+  .cal-grid{grid-template-columns:repeat(2,1fr)}
+  .color-panel{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:480px){
+  .cal-grid{grid-template-columns:1fr}
+  .form-grid{grid-template-columns:1fr}
+  .color-panel{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-inner">
+    <a class="brand" href="#">
+      <div class="brand-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <circle cx="12" cy="12" r="5" stroke="#52e5a3"/>
+          <path d="M12 3v1M12 20v1M3 12h1M20 12h1" stroke="#00b4d8"/>
+          <path d="M7 7l1.4 1.4M15.6 15.6L17 17M7 17l1.4-1.4M15.6 8.4L17 7" stroke="#00b4d8" opacity=".6"/>
+        </svg>
+      </div>
+      <div>
+        <span class="brand-name">SPECTRA</span>
+        <span class="brand-sub">TCS3448 · ESP32</span>
+      </div>
+    </a>
+    <div class="header-right">
+      <!-- Independent LED quick-toggle -->
+      <button class="led-quick" id="btn-led-toggle" title="Toggle LED">
+        <span class="led-dot"></span>
+        <span id="led-toggle-label">LED OFF</span>
+      </button>
+      <div class="wifi-badge" id="wifi-status-badge">
+        <span class="dot"></span>
+        <span id="wifi-mode-label">AP MODE</span>
+        <span id="wifi-ip-label" style="color:var(--text3);margin-left:2px"></span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- APP SHELL -->
+<div class="app-shell">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar" aria-label="Main navigation">
+    <div class="nav-section">
+      <span class="nav-label">Sensor</span>
+      <button class="nav-item active" data-view="measurement">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <span>Measurement</span>
+      </button>
+      <button class="nav-item" data-view="data">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+        <span>Captures</span>
+      </button>
+    </div>
+    <hr class="nav-divider">
+    <div class="nav-section">
+      <span class="nav-label">Configure</span>
+      <button class="nav-item" data-view="settings">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 010 14.14M4.93 4.93a10 10 0 000 14.14"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg>
+        <span>Settings</span>
+      </button>
+      <button class="nav-item" data-view="calibration">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
+        <span>Calibration</span>
+      </button>
+      <button class="nav-item" data-view="wifi">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.55a11 11 0 0114.08 0"/><path d="M1.42 9a16 16 0 0121.16 0"/><path d="M8.53 16.11a6 6 0 016.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg>
+        <span>WiFi</span>
+      </button>
+    </div>
+    <hr class="nav-divider">
+    <div class="nav-section">
+      <span class="nav-label">Debug</span>
+      <button class="nav-item" data-view="debug">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        <span>Debug</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- ── MEASUREMENT ── -->
+    <section class="view active" id="view-measurement">
+      <div class="view-header">
+        <h1>Live Measurement</h1>
+        <p>Real-time spectral ADC counts — TCS3448</p>
+      </div>
+
+      <!-- Spectral chart card -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Spectral Channels</h2>
+            <div id="chart-extrema" class="chart-extrema"></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+            <dl style="display:flex;gap:18px;text-align:center">
+              <div><dt style="font-size:10px;color:var(--text3)">INTEGRATION</dt><dd id="hdr-integration" style="font-weight:700;font-size:13px">—</dd></div>
+              <div><dt style="font-size:10px;color:var(--text3)">GAIN</dt><dd id="hdr-gain" style="font-weight:700;font-size:13px">—</dd></div>
+              <div><dt style="font-size:10px;color:var(--text3)">LED</dt><dd id="hdr-led" style="font-weight:700;font-size:13px">—</dd></div>
+            </dl>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="badge" id="acq-badge">IDLE</span>
+              <button class="btn btn-primary btn-sm" id="btn-start" disabled>START</button>
+              <button class="btn btn-ghost btn-sm" id="btn-log" disabled>LOG</button>
+            </div>
+          </div>
+        </div>
+        <div class="chart-wrap" id="spectral-chart-host"></div>
+      </div>
+
+      <!-- Color analysis -->
+      <div class="card">
+        <div class="card-header"><h2>Color Analysis</h2><span class="card-badge live" id="color-badge">LIVE</span></div>
+        <div class="color-panel">
+          <div class="color-metric">
+            <span class="color-metric-label">Color Temp</span>
+            <span class="color-metric-val" id="val-cct">—</span>
+            <span class="color-metric-sub">Kelvin (CCT)</span>
+          </div>
+          <div class="color-metric">
+            <span class="color-metric-label">CRI</span>
+            <span class="color-metric-val" id="val-cri">—</span>
+            <span class="color-metric-sub">Color Rendering Index</span>
+          </div>
+          <div class="color-metric">
+            <span class="color-metric-label">Lux</span>
+            <span class="color-metric-val" id="val-lux">—</span>
+            <span class="color-metric-sub">Illuminance (est.)</span>
+          </div>
+          <div class="color-metric">
+            <span class="color-metric-label">Flicker</span>
+            <span class="color-metric-val" id="val-flicker" style="font-size:20px">—</span>
+            <span class="color-metric-sub" id="val-flicker-sub">Not detected</span>
+          </div>
+          <div class="color-metric" style="grid-column:span 1">
+            <span class="color-metric-label">Hex Color</span>
+            <div class="hex-swatch">
+              <div class="hex-swatch-box" id="hex-swatch"></div>
+              <span class="color-metric-val" id="val-hex" style="font-size:16px">—</span>
+            </div>
+            <span class="color-metric-sub">sRGB approximation</span>
+          </div>
+        </div>
+        <div class="rgb-bars" style="margin-top:14px">
+          <div class="rgb-bar-row"><span style="color:#f87171">R</span><div class="rgb-bar-track"><div class="rgb-bar-fill" id="bar-r" style="background:#f87171;width:0%"></div></div><span id="val-r" style="color:#f87171;font:700 12px var(--font-mono)">—</span></div>
+          <div class="rgb-bar-row"><span style="color:#52e5a3">G</span><div class="rgb-bar-track"><div class="rgb-bar-fill" id="bar-g" style="background:#52e5a3;width:0%"></div></div><span id="val-g" style="color:#52e5a3;font:700 12px var(--font-mono)">—</span></div>
+          <div class="rgb-bar-row"><span style="color:#7eb8f7">B</span><div class="rgb-bar-track"><div class="rgb-bar-fill" id="bar-b" style="background:#7eb8f7;width:0%"></div></div><span id="val-b" style="color:#7eb8f7;font:700 12px var(--font-mono)">—</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── CAPTURES ── -->
+    <section class="view" id="view-data">
+      <div class="view-header"><h1>Saved Captures</h1><p>View, download or delete spectral measurements</p></div>
+      <div class="card">
+        <div class="card-header"><h2>Capture List</h2><span id="data-count" style="font-size:12px;color:var(--text2)">0 / 100</span></div>
+        <div class="btn-group" style="margin-bottom:12px">
+          <button class="btn btn-ghost btn-sm" id="btn-data-refresh">Refresh</button>
+          <button class="btn btn-ghost btn-sm" id="btn-data-csv" disabled>Download CSV</button>
+          <button class="btn btn-danger btn-sm" id="btn-data-delete" disabled>Delete Selected</button>
+        </div>
+        <div id="data-status" style="font-size:12px;color:var(--text2);margin-bottom:8px"></div>
+        <div class="data-table">
+          <table>
+            <thead><tr>
+              <th>Sel</th><th>ID</th><th>Description</th>
+              <th>Uptime</th><th>Gain</th><th>Integration</th><th>LED</th><th>View</th>
+            </tr></thead>
+            <tbody id="data-rows"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card" id="saved-record-card" hidden>
+        <h2 id="saved-title" style="margin-bottom:4px">Select a record</h2>
+        <p id="saved-meta" style="font-size:11px;color:var(--text3);margin-bottom:8px"></p>
+        <div id="saved-chart-host" class="chart-wrap"></div>
+      </div>
+    </section>
+
+    <!-- ── SETTINGS ── -->
+    <section class="view" id="view-settings">
+      <div class="view-header"><h1>Sensor Settings</h1><p>Gain, integration, LED, and sampling</p></div>
+      <div style="display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px">
+        <div class="card">
+          <div class="card-header"><h2>Requested Configuration</h2><span class="card-badge edit">EDITABLE</span></div>
+          <fieldset id="settings-fieldset" disabled style="border:0;min-width:0">
+            <div class="form-grid">
+              <div class="field"><label for="cfg-gain">Gain</label><select id="cfg-gain"></select></div>
+              <div class="field"><label for="cfg-integration">Integration time</label><div class="input-unit"><input id="cfg-integration" type="number" min="0.006" step="any" required><span>ms</span></div></div>
+              <div class="field"><label for="cfg-led-current">LED current</label><div class="input-unit"><input id="cfg-led-current" type="number" min="4" max="258" step="2" required><span>mA</span></div></div>
+              <div class="field"><label for="cfg-smux">Auto SMUX channels</label><select id="cfg-smux"><option value="6">6 channels</option><option value="12">12 channels</option><option value="18">18 channels</option></select></div>
+              <div class="field"><label for="cfg-autozero">Autozero</label><select id="cfg-autozero"><option value="1">Before first measurement</option><option value="2">Every measurement</option><option value="0">Disabled</option></select></div>
+              <div class="field"><label for="cfg-period">Sample period</label><div class="input-unit"><input id="cfg-period" type="number" min="1" max="2147483647" step="1" required><span>ms</span></div></div>
+            </div>
+            <div style="margin-top:18px;border-top:1px solid var(--border-soft);padding-top:14px">
+              <div class="toggle-row"><div class="toggle-row-label">LED Enabled<small>Illumination during measurement</small></div><label class="switch"><input id="cfg-led-enabled" type="checkbox"><span class="switch-track"></span></label></div>
+              <div class="toggle-row"><div class="toggle-row-label">LED Auto<small>On/off with START / STOP</small></div><label class="switch"><input id="cfg-led-auto" type="checkbox"><span class="switch-track"></span></label></div>
+            </div>
+            <div class="form-footer">
+              <p style="font-size:11px;color:var(--text3);margin-bottom:10px">Changes are sent to the device and saved for restart.</p>
+              <button class="btn btn-primary btn-full" id="btn-apply" disabled>Apply Configuration</button>
+            </div>
+          </fieldset>
+        </div>
+        <div class="card">
+          <div class="card-header"><h2>Active Configuration</h2><span class="card-badge" id="cfg-live-badge">READ ONLY</span></div>
+          <dl id="cfg-live" class="cfg-grid"></dl>
+          <div style="margin-top:14px;margin-bottom:5px">
+            <span class="badge" id="cfg-state-badge">NOT AVAILABLE</span>
+            <p id="cfg-state-detail" style="font-size:11px;color:var(--text3);margin-top:4px"></p>
+          </div>
+          <button class="btn btn-ghost btn-full btn-sm" id="btn-refresh" disabled style="margin-top:8px">Read from device</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── CALIBRATION ── -->
+    <section class="view" id="view-calibration">
+      <div class="view-header"><h1>Calibration</h1><p>Per-channel correction factors, dark &amp; white reference</p></div>
+
+      <div class="card">
+        <div class="card-header"><h2>Calibration Status</h2><span class="badge" id="cal-status-badge">UNCALIBRATED</span></div>
+        <div class="info-pills">
+          <div class="pill"><strong>Dark ref</strong><span id="cal-dark-ts">—</span></div>
+          <div class="pill"><strong>White ref</strong><span id="cal-white-ts">—</span></div>
+          <div class="pill"><strong>Last saved</strong><span id="cal-save-ts">—</span></div>
+        </div>
+        <div class="cal-actions" style="margin-top:14px">
+          <button class="btn btn-ghost btn-sm" id="btn-cal-dark">Capture Dark Reference</button>
+          <button class="btn btn-ghost btn-sm" id="btn-cal-white">Capture White Reference</button>
+          <button class="btn btn-primary btn-sm" id="btn-cal-save">Save to Device</button>
+          <button class="btn btn-danger btn-sm" id="btn-cal-reset">Reset All</button>
+        </div>
+        <div id="cal-progress" hidden style="margin-top:12px">
+          <p style="font-size:11px;color:var(--text2)" id="cal-progress-label">Capturing…</p>
+          <div class="progress-bar-wrap"><div class="progress-bar" id="cal-progress-bar"></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h2>Channel Scale Factors</h2><span class="card-badge edit">EDITABLE</span></div>
+        <p style="margin-bottom:14px;font-size:12px">Multiply each channel's raw ADC count by its factor. <span style="color:var(--accent)">1.000</span> = no correction. Edit values then click <strong>Apply &amp; Save</strong>.</p>
+        <div class="cal-grid" id="cal-channel-grid"></div>
+        <div class="btn-group">
+          <button class="btn btn-primary btn-sm" id="btn-cal-apply">Apply &amp; Save</button>
+          <button class="btn btn-ghost btn-sm" id="btn-cal-load">Load from Device</button>
+          <button class="btn btn-ghost btn-sm" id="btn-cal-export">Export JSON</button>
+          <button class="btn btn-ghost btn-sm" id="btn-cal-import">Import JSON</button>
+          <input type="file" id="cal-import-file" accept=".json" hidden>
+        </div>
+      </div>
+
+      <div class="card" id="cal-dark-card" hidden>
+        <div class="card-header"><h2>Dark Reference Values</h2><span class="card-badge">RAW COUNTS</span></div>
+        <div class="cal-grid" id="cal-dark-grid"></div>
+      </div>
+      <div class="card" id="cal-white-card" hidden>
+        <div class="card-header"><h2>White Reference Values</h2><span class="card-badge">RAW COUNTS</span></div>
+        <div class="cal-grid" id="cal-white-grid"></div>
+      </div>
+    </section>
+
+    <!-- ── WIFI ── -->
+    <section class="view" id="view-wifi">
+      <div class="view-header"><h1>WiFi Configuration</h1><p>AP hotspot mode or join an existing network</p></div>
+      <div class="card">
+        <div class="card-header"><h2>Connection Status</h2></div>
+        <div class="info-pills">
+          <div class="pill"><strong>Mode</strong><span id="wifi-info-mode">—</span></div>
+          <div class="pill"><strong>IP</strong><span id="wifi-info-ip">—</span></div>
+          <div class="pill"><strong>SSID</strong><span id="wifi-info-ssid">—</span></div>
+          <div class="pill"><strong>RSSI</strong><span id="wifi-info-rssi">—</span></div>
+          <div class="pill"><strong>MAC</strong><span id="wifi-info-mac">—</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h2>WiFi Mode</h2></div>
+        <div class="wifi-mode-tabs">
+          <button class="tab-btn active" data-tab="tab-ap">Access Point (AP)</button>
+          <button class="tab-btn" data-tab="tab-sta">Direct Connect (STA)</button>
+        </div>
+        <div class="tab-panel active" id="tab-ap">
+          <div class="notice notice-info">In AP mode the ESP32 creates its own WiFi. Connect to it then open <strong>192.168.4.1</strong>.</div>
+          <div class="form-grid">
+            <div class="field"><label>SSID</label><input id="ap-ssid" type="text" maxlength="31" placeholder="Spectra-ESP32"></div>
+            <div class="field"><label>Password (blank = open)</label><input id="ap-pass" type="password" maxlength="63"></div>
+            <div class="field"><label>Channel</label><select id="ap-channel"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6" selected>6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option></select></div>
+            <div class="field"><label>Max connections</label><select id="ap-maxconn"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4" selected>4</option></select></div>
+          </div>
+          <div class="toggle-row" style="margin-top:12px"><div class="toggle-row-label">Hidden SSID</div><label class="switch"><input id="ap-hidden" type="checkbox"><span class="switch-track"></span></label></div>
+          <div class="form-footer"><button class="btn btn-primary" id="btn-ap-apply">Apply &amp; Restart WiFi</button></div>
+        </div>
+        <div class="tab-panel" id="tab-sta">
+          <div class="notice notice-info">In Station mode the ESP32 joins your network. The assigned IP shows in the header.</div>
+          <div class="form-grid">
+            <div class="field"><label>Network SSID</label><input id="sta-ssid" type="text" maxlength="31"></div>
+            <div class="field"><label>Password</label><input id="sta-pass" type="password" maxlength="63"></div>
+            <div class="field"><label>Hostname (mDNS)</label><input id="sta-hostname" type="text" maxlength="31" placeholder="spectra"><span class="hint" style="font-size:10px;color:var(--text3)">http://spectra.local</span></div>
+          </div>
+          <div class="toggle-row" style="margin-top:12px"><div class="toggle-row-label">AP Fallback<small>Start AP if STA fails after 10 s</small></div><label class="switch"><input id="sta-fallback" type="checkbox" checked><span class="switch-track"></span></label></div>
+          <div class="form-footer" style="display:flex;gap:8px">
+            <button class="btn btn-primary" id="btn-sta-apply">Connect &amp; Restart</button>
+            <button class="btn btn-ghost btn-sm" id="btn-sta-scan">Scan Networks</button>
+          </div>
+          <div id="scan-results" hidden style="margin-top:12px"><h3 style="margin-bottom:8px;font-size:11px;color:var(--text3)">AVAILABLE NETWORKS</h3><div id="scan-list"></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h2>Advanced</h2></div>
+        <div class="toggle-row"><div class="toggle-row-label">mDNS<small>Advertise hostname.local</small></div><label class="switch"><input id="adv-mdns" type="checkbox" checked><span class="switch-track"></span></label></div>
+        <div class="form-footer"><button class="btn btn-danger btn-sm" id="btn-factory-reset">Factory Reset WiFi</button></div>
+      </div>
+    </section>
+
+    <!-- ── DEBUG ── -->
+    <section class="view" id="view-debug">
+      <div class="view-header"><h1>Debug Console</h1></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div class="card">
+          <div class="card-header"><h2>Raw SMUX Sample</h2></div>
+          <pre id="dbg-sample" style="font:11px/1.7 var(--font-mono);color:var(--text2);white-space:pre-wrap;overflow-wrap:anywhere">No sample yet</pre>
+          <p id="dbg-received" style="font-size:11px;color:var(--text3);margin-top:6px">0 samples</p>
+        </div>
+        <div class="card">
+          <div class="card-header"><h2>Device Status</h2></div>
+          <pre id="dbg-status" style="font:11px/1.7 var(--font-mono);color:var(--text2);white-space:pre-wrap;overflow-wrap:anywhere">No status</pre>
+        </div>
+        <div class="card" style="grid-column:1/-1">
+          <div class="card-header"><h2>Event Log</h2><button class="btn btn-ghost btn-sm" id="btn-clear-log">Clear</button></div>
+          <pre id="dbg-log" style="font:11px/1.7 var(--font-mono);color:var(--text2);white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow-y:auto"></pre>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div><!-- /app-shell -->
+
+<footer>
+  <span>SPECTRA · TCS3448 Spectral Sensor</span>
+  <span id="footer-mode">WiFi Web Interface · ESP32</span>
+</footer>
+
+<div class="toast-area" id="toast-area"></div>
+
+<!-- CAPTURE DIALOG -->
+<dialog id="capture-dialog" style="color:var(--text);background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:22px;max-width:440px;width:90%">
+  <h2 style="margin-bottom:12px">Save Capture</h2>
+  <div class="field">
+    <label for="capture-desc">Description (optional)</label>
+    <input id="capture-desc" type="text" maxlength="80" autocomplete="off" placeholder="e.g. Dark room baseline">
+  </div>
+  <div style="display:flex;gap:8px;margin-top:16px;justify-content:flex-end">
+    <button class="btn btn-ghost" id="btn-capture-cancel">Cancel</button>
+    <button class="btn btn-primary" id="btn-capture-save">Save Capture</button>
+  </div>
+</dialog>
+
+<script>
+'use strict';
+// ════════════════════════════════════════════════════════════════
+//  Spectra WiFi UI  — ESP32 / TCS3448
+// ════════════════════════════════════════════════════════════════
+
+// ── Navigation ──────────────────────────────────────────────────
+const views = {};
+document.querySelectorAll('.view').forEach(v => views[v.id.replace('view-','')] = v);
+function showView(name) {
+  Object.entries(views).forEach(([k,el]) => el.classList.toggle('active', k === name));
+  document.querySelectorAll('.nav-item[data-view]').forEach(b => {
+    b.classList.toggle('active', b.dataset.view === name);
+    b.setAttribute('aria-current', b.dataset.view === name ? 'page' : 'false');
+  });
+}
+document.querySelectorAll('.nav-item[data-view]').forEach(b =>
+  b.addEventListener('click', () => showView(b.dataset.view))
+);
+
+// ── WiFi-mode tabs ───────────────────────────────────────────────
+document.querySelectorAll('.tab-btn').forEach(b =>
+  b.addEventListener('click', () => {
+    const t = b.dataset.tab;
+    document.querySelectorAll('.tab-btn').forEach(x => x.classList.toggle('active', x.dataset.tab === t));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === t));
+  })
+);
+
+// ── Toast ────────────────────────────────────────────────────────
+function toast(msg, type='info', ms=3500) {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  document.getElementById('toast-area').append(el);
+  setTimeout(() => { el.style.opacity='0'; el.style.transition='opacity 300ms'; setTimeout(()=>el.remove(),300); }, ms);
+}
+
+// ── API ──────────────────────────────────────────────────────────
+async function apiGet(path) {
+  const r = await fetch(path);
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+async function apiPost(path, body) {
+  const r = await fetch(path, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+
+// ── Log ──────────────────────────────────────────────────────────
+const logLines = [];
+function log(msg) {
+  logLines.push(`${new Date().toLocaleTimeString()}  ${msg}`);
+  if (logLines.length > 60) logLines.shift();
+  document.getElementById('dbg-log').textContent = logLines.join('\n');
+}
+document.getElementById('btn-clear-log').addEventListener('click', () => {
+  logLines.length = 0;
+  document.getElementById('dbg-log').textContent = '';
+});
+
+// ── True spectral colors (CIE perceptual, not faded) ─────────────
+// wavelength → sRGB (gamma-corrected) perceptual mapping
+function wavelengthToRGB(wl) {
+  let r=0, g=0, b=0;
+  if      (wl>=380 && wl<440) { r=(440-wl)/60; g=0; b=1; }
+  else if (wl>=440 && wl<490) { r=0; g=(wl-440)/50; b=1; }
+  else if (wl>=490 && wl<510) { r=0; g=1; b=(510-wl)/20; }
+  else if (wl>=510 && wl<580) { r=(wl-510)/70; g=1; b=0; }
+  else if (wl>=580 && wl<645) { r=1; g=(645-wl)/65; b=0; }
+  else if (wl>=645 && wl<=780){ r=1; g=0; b=0; }
+  // intensity rolloff at edges
+  let factor=1;
+  if      (wl>=380 && wl<420) factor=0.3+(0.7*(wl-380)/40);
+  else if (wl>=700 && wl<=780) factor=0.3+(0.7*(780-wl)/80);
+  const gamma=x => x<=0 ? 0 : Math.pow(Math.max(0,x)*factor, 0.42);
+  return [gamma(r), gamma(g), gamma(b)];
+}
+
+// ── Spectral channel definitions ─────────────────────────────────
+const SPECTRAL_CHANNELS = [
+  { key:'F1',  nm:407  },
+  { key:'F2',  nm:424  },
+  { key:'FZ',  nm:450  },
+  { key:'F3',  nm:473  },
+  { key:'F4',  nm:516  },
+  { key:'F5',  nm:546  },
+  { key:'FY',  nm:560  },
+  { key:'FXL', nm:596  },
+  { key:'F6',  nm:636  },
+  { key:'F7',  nm:687  },
+  { key:'F8',  nm:748  },
+  { key:'NIR', nm:855  },
+].map(c => {
+  const [r,g,b] = wavelengthToRGB(c.nm);
+  c.color = `rgb(${Math.round(r*255)},${Math.round(g*255)},${Math.round(b*255)})`;
+  // semi-transparent fill for under-curve area
+  c.fill  = `rgba(${Math.round(r*255)},${Math.round(g*255)},${Math.round(b*255)},0.25)`;
+  return c;
+});
+
+// ── Spectral chart factory ────────────────────────────────────────
+function makeChart(hostId) {
+  const host = document.getElementById(hostId);
+  if (!host) return { update:()=>{} };
+  const NS = 'http://www.w3.org/2000/svg';
+  const mk = (tag, attrs, txt) => {
+    const el = document.createElementNS(NS, tag);
+    Object.entries(attrs||{}).forEach(([k,v]) => el.setAttribute(k,v));
+    if (txt !== undefined) el.textContent = txt;
+    return el;
+  };
+  const W=960, H=400, LEFT=72, RIGHT=8, TOP=10, BOTTOM=70, PLOTW=W-LEFT-RIGHT, PLOTH=H-TOP-BOTTOM;
+  const svg = mk('svg', { viewBox:`0 0 ${W} ${H}`, role:'group', 'aria-label':'Spectral counts' });
+
+  // gradient defs — one per channel for under-curve fill
+  const defs = mk('defs');
+  SPECTRAL_CHANNELS.forEach((c,i) => {
+    const [r,g,b] = wavelengthToRGB(c.nm);
+    const grad = mk('linearGradient', { id:`cg${i}`, x1:'0', y1:'0', x2:'0', y2:'1' });
+    grad.append(mk('stop', { offset:'0%',   'stop-color':`rgb(${Math.round(r*255)},${Math.round(g*255)},${Math.round(b*255)})`, 'stop-opacity':'0.55' }));
+    grad.append(mk('stop', { offset:'100%', 'stop-color':`rgb(${Math.round(r*255)},${Math.round(g*255)},${Math.round(b*255)})`, 'stop-opacity':'0.0' }));
+    defs.append(grad);
+  });
+  svg.append(defs);
+
+  // gridlines only — NO background fill between them
+  const ticks = Array.from({length:6},(_,i) => {
+    const y = TOP + PLOTH - i*(PLOTH/5);
+    const lbl = mk('text',{x:LEFT-6,y:y+4,'text-anchor':'end',fill:'#5b7a8c','font-size':'11'});
+    svg.append(mk('line',{x1:LEFT,x2:W-RIGHT,y1:y,y2:y,stroke:'#162b3d','stroke-width':'1'}),lbl);
+    return lbl;
+  });
+  svg.append(mk('text',{x:14,y:TOP+PLOTH/2+4,transform:`rotate(-90 14 ${TOP+PLOTH/2+4})`,'text-anchor':'middle',fill:'#5b7a8c','font-size':'11'},'ADC Counts'));
+
+  let range = null;
+  const BAR_W = Math.floor(PLOTW / SPECTRAL_CHANNELS.length);
+
+  const bars = SPECTRAL_CHANNELS.map((c,i) => {
+    const cx = LEFT + i*BAR_W + BAR_W/2;
+    const g = mk('g',{role:'img','aria-label':c.key});
+
+    // under-curve area polygon (filled gradient) — updates dynamically
+    const area = mk('polygon',{fill:`url(#cg${i})`,points:`${cx},${TOP+PLOTH} ${cx},${TOP+PLOTH}`});
+    // bar rect
+    const bar = mk('rect',{x:cx-BAR_W*0.3,y:TOP+PLOTH,width:BAR_W*0.6,height:0,rx:3,fill:c.color});
+    const val = mk('text',{x:cx,y:TOP+PLOTH-4,'text-anchor':'middle',fill:'#e4eef5','font-size':'11','font-weight':'600','pointer-events':'none'});
+    const lbl = mk('text',{x:cx,y:TOP+PLOTH+18,'text-anchor':'middle',fill:c.color,'font-size':'13','font-weight':'700'},c.key);
+    const nml = mk('text',{x:cx,y:TOP+PLOTH+34,'text-anchor':'middle',fill:'#5b7a8c','font-size':'10'},`${c.nm}nm`);
+    const mkr = mk('text',{x:cx,y:TOP+PLOTH+50,'text-anchor':'middle','font-size':'10','font-weight':'700'});
+    g.append(area, bar, val, lbl, nml, mkr);
+    svg.append(g);
+    return {area, bar, val, lbl, nml, mkr};
+  });
+
+  const empty = mk('text',{x:W/2,y:H/2,'text-anchor':'middle',fill:'#5b7a8c','font-size':'18'},'Waiting for data…');
+  svg.append(empty);
+  host.append(svg);
+
+  function update(sample, fullScale) {
+    if (fullScale > 0) range = fullScale;
+    ticks.forEach((t,i) => { t.textContent = range ? String(Math.round(range*i/5)) : '—'; });
+    const vals = new Map(sample?.channels || []);
+    const acquired = SPECTRAL_CHANNELS.map(c => vals.has(c.key) ? vals.get(c.key) : null).filter(v => v!==null);
+    const maxV = acquired.length ? Math.max(...acquired) : 0;
+    const minV = acquired.length ? Math.min(...acquired) : 0;
+    empty.setAttribute('visibility', sample ? 'hidden' : 'visible');
+
+    SPECTRAL_CHANNELS.forEach((c,i) => {
+      const v = vals.has(c.key) ? vals.get(c.key) : null;
+      const h = (range && v !== null) ? Math.min(v,range)/range*PLOTH : 0;
+      const yTop = TOP + PLOTH - h;
+
+      // under-curve: draw a filled quadrilateral from bar-top, spreading outward
+      const x0 = LEFT + i*BAR_W;
+      const x1 = x0 + BAR_W;
+      const yBase = TOP + PLOTH;
+      bars[i].area.setAttribute('points', h > 0
+        ? `${x0},${yBase} ${x0},${yTop} ${x1},${yTop} ${x1},${yBase}`
+        : `${x0},${yBase} ${x0},${yBase} ${x1},${yBase} ${x1},${yBase}`);
+
+      bars[i].bar.setAttribute('height', h);
+      bars[i].bar.setAttribute('y', yTop);
+      bars[i].val.setAttribute('y', yTop - 4);
+      bars[i].val.textContent = sample ? (v !== null ? v : '—') : '';
+
+      const isSat  = range && v!==null && v >= Math.round(range*0.95);
+      const isNear = range && v!==null && !isSat && v >= Math.round(range*0.90);
+      const isMax  = v!==null && v===maxV && acquired.length>1;
+      const isMin  = v!==null && v===minV && acquired.length>1 && minV!==maxV;
+
+      const mkrColor = isSat?'#f87171':isNear?'#fbbf24':isMax?'#52e5a3':isMin?'#00b4d8':c.color;
+      bars[i].lbl.setAttribute('fill', mkrColor);
+      bars[i].mkr.textContent = isSat?'SAT':isNear?'~SAT':isMax?'MAX':isMin?'MIN':'';
+      bars[i].mkr.setAttribute('fill', mkrColor);
+    });
+
+    // Extrema summary
+    const ext = document.getElementById('chart-extrema');
+    if (ext && acquired.length) {
+      const maxChs = SPECTRAL_CHANNELS.filter(c => vals.get(c.key)===maxV).map(c=>`${c.key} ${c.nm}nm`).join(', ');
+      const minChs = SPECTRAL_CHANNELS.filter(c => vals.get(c.key)===minV).map(c=>`${c.key} ${c.nm}nm`).join(', ');
+      ext.innerHTML = `<span class="chart-extreme chart-max">MAX ${maxChs} — ${maxV}</span>`
+                    + `<span class="chart-extreme chart-min">MIN ${minChs} — ${minV}</span>`;
+    } else if (ext) ext.textContent = '';
+  }
+  update(null, 0);
+  return { update };
+}
+
+const liveChart = makeChart('spectral-chart-host');
+let savedChart = null;
+
+// ── Color science ─────────────────────────────────────────────────
+// CIE 1931 2° observer color matching functions (tabulated at our channel wavelengths)
+// Values from CIE tables, interpolated at each channel nm
+const CIE_CMF = {
+  // [wavelength]: [x_bar, y_bar, z_bar]
+  407: [0.0743,0.0277,0.4146],
+  424: [0.1749,0.0638,1.0117],
+  450: [0.3362,0.1210,1.7721],
+  473: [0.1096,0.3608,0.6679],
+  516: [0.0065,0.6038,0.1480],
+  546: [0.0950,0.7873,0.0213],
+  560: [0.2080,0.8130,0.0082],
+  596: [0.6637,0.6039,0.0012],
+  636: [0.7761,0.3210,0.0000],
+  687: [0.2047,0.0834,0.0000],
+  748: [0.0210,0.0082,0.0000],
+  855: [0.0000,0.0000,0.0000],  // NIR — negligible contribution
+};
+
+function computeColorMetrics(channelMap, calFactors) {
+  let X=0, Y=0, Z=0;
+  SPECTRAL_CHANNELS.forEach(c => {
+    const raw = channelMap.get(c.key) ?? 0;
+    const corr = raw * (calFactors[c.key] ?? 1.0);  // factors already applied server-side when cal active
+    const cmf = CIE_CMF[c.nm];
+    if (cmf) { X += corr*cmf[0]; Y += corr*cmf[1]; Z += corr*cmf[2]; }
+  });
+  if (X+Y+Z < 1) return null;
+
+  // CIE XYZ → sRGB (D65 reference white)
+  let r =  3.2404542*X - 1.5371385*Y - 0.4985314*Z;
+  let g = -0.9692660*X + 1.8760108*Y + 0.0415560*Z;
+  let b =  0.0556434*X - 0.2040259*Y + 1.0572252*Z;
+
+  // Normalise so max channel = 1, then gamma-correct
+  const maxC = Math.max(r,g,b,1e-9);
+  r /= maxC; g /= maxC; b /= maxC;
+  const gamma = v => v<=0.0031308 ? 12.92*v : 1.055*Math.pow(Math.max(0,v),1/2.4)-0.055;
+  const R = Math.round(Math.min(255,Math.max(0,gamma(r)*255)));
+  const G = Math.round(Math.min(255,Math.max(0,gamma(g)*255)));
+  const B = Math.round(Math.min(255,Math.max(0,gamma(b)*255)));
+  const hex = '#' + [R,G,B].map(v=>v.toString(16).padStart(2,'0')).join('');
+
+  // CCT via McCamy approximation from chromaticity
+  const sum = X+Y+Z;
+  const x = X/sum, y = Y/sum;
+  const n = (x - 0.3320)/(y - 0.1858);
+  const cct = Math.round(-449*n*n*n + 3525*n*n - 6823.3*n + 5520.33);
+
+  // Lux estimate: Y (luminance channel) scaled by integration
+  const lux = Math.round(Y * 0.0006);   // empirical scale — calibrate per setup
+
+  // CRI approximation (simplified — based on CCT deviation from Planckian locus)
+  // True CRI needs 8 Munsell samples; this gives a reasonable estimate
+  const cri = estimateCRI(X, Y, Z, cct);
+
+  return { R, G, B, hex, cct: Math.max(1000, Math.min(20000, cct)), lux, cri };
+}
+
+function estimateCRI(X, Y, Z, cct) {
+  // Simplified CRI estimate: compare spectral uniformity to blackbody
+  // A more accurate approach needs reference illuminant spectra
+  const sum = X+Y+Z;
+  if (sum < 1) return null;
+  const x = X/sum, y = Y/sum;
+  // Planckian locus at this CCT (approx)
+  const T = cct;
+  const xp = (T<=4000)
+    ? (-0.2661239e9/(T*T*T) - 0.2343580e6/(T*T) + 0.8776956e3/T + 0.179910)
+    : (-3.0258469e9/(T*T*T) + 2.1070379e6/(T*T) + 0.2226347e3/T + 0.240390);
+  const yp = (T<=2222)
+    ? (-1.1063814*xp*xp*xp - 1.34811020*xp*xp + 2.18555832*xp - 0.20219683)
+    : (T<=4000)
+    ? (-0.9549476*xp*xp*xp - 1.37418593*xp*xp + 2.09137015*xp - 0.16748867)
+    : ( 3.0817580*xp*xp*xp - 5.87338670*xp*xp + 3.75112997*xp - 0.37001483);
+  const du = (x-xp), dv = (y-yp);
+  const dist = Math.sqrt(du*du + dv*dv);
+  // dist=0 → CRI≈100; dist=0.05 → CRI≈50
+  return Math.max(0, Math.min(100, Math.round(100 - dist*1000)));
+}
+
+function updateColorPanel(metrics) {
+  if (!metrics) {
+    ['cct','cri','lux','hex','r','g','b'].forEach(k =>
+      { const el = document.getElementById(`val-${k}`); if(el) el.textContent='—'; }
+    );
+    document.getElementById('hex-swatch').style.background = '#333';
+    ['r','g','b'].forEach(k => document.getElementById(`bar-${k}`).style.width='0%');
+    return;
+  }
+  const {R,G,B,hex,cct,lux,cri} = metrics;
+  document.getElementById('val-cct').textContent  = `${cct.toLocaleString()} K`;
+  document.getElementById('val-cri').textContent  = cri !== null ? String(cri) : '—';
+  document.getElementById('val-lux').textContent  = lux.toLocaleString();
+  document.getElementById('val-hex').textContent  = hex.toUpperCase();
+  document.getElementById('hex-swatch').style.background = hex;
+  document.getElementById('val-r').textContent = String(R);
+  document.getElementById('val-g').textContent = String(G);
+  document.getElementById('val-b').textContent = String(B);
+  document.getElementById('bar-r').style.width = `${(R/255*100).toFixed(1)}%`;
+  document.getElementById('bar-g').style.width = `${(G/255*100).toFixed(1)}%`;
+  document.getElementById('bar-b').style.width = `${(B/255*100).toFixed(1)}%`;
+}
+
+// ── Calibration data (in-memory, persisted to device) ────────────
+const CAL_CHANNELS = ['F1','F2','FZ','F3','F4','F5','FY','FXL','F6','F7','F8','NIR'];
+const CAL_NM = {F1:407,F2:424,FZ:450,F3:473,F4:516,F5:546,FY:560,FXL:596,F6:636,F7:687,F8:748,NIR:855};
+let appliedFactors = Object.fromEntries(CAL_CHANNELS.map(k=>[k,1.0]));
+
+function buildCalGrid(hostId, values, editable) {
+  const grid = document.getElementById(hostId);
+  if (!grid) return;
+  // For the editable main grid: never rebuild if it already has inputs
+  // (rebuilding wipes cal-live spans and loses user edits)
+  if (editable && grid.querySelector('input')) {
+    // Just update the factor input values without destroying the DOM
+    CAL_CHANNELS.forEach(key => {
+      const inp = document.getElementById(`cal-factor-${key}`);
+      if (inp && values[key] !== undefined) inp.value = Number(values[key]).toFixed(3);
+    });
+    return;
+  }
+  grid.innerHTML = '';
+  CAL_CHANNELS.forEach(key => {
+    const cell = document.createElement('div');
+    cell.className = 'cal-channel';
+    const val = values[key] ?? (editable ? 1.0 : 0);
+    cell.innerHTML = `
+      <span class="cal-channel-name">${key}</span>
+      <span class="cal-channel-nm">${CAL_NM[key]} nm</span>
+      ${editable ? `<span class="cal-channel-live" id="cal-live-${key}">—</span>` : ''}
+      ${editable
+        ? `<input type="number" step="0.001" min="0.001" max="100" value="${Number(val).toFixed(3)}" id="cal-factor-${key}">`
+        : `<span style="font:700 13px var(--font-mono);color:var(--text2)">${val}</span>`}`;
+    grid.appendChild(cell);
+  });
+}
+buildCalGrid('cal-channel-grid', appliedFactors, true);
+
+// ── WiFi status ──────────────────────────────────────────────────
+async function loadWifiStatus() {
+  try {
+    const d = await apiGet('/api/wifi/status');
+    const badge = document.getElementById('wifi-status-badge');
+    document.getElementById('wifi-info-mode').textContent = d.mode ?? '—';
+    document.getElementById('wifi-info-ip').textContent   = d.ip ?? '—';
+    document.getElementById('wifi-info-ssid').textContent = d.ssid ?? '—';
+    document.getElementById('wifi-info-rssi').textContent = d.rssi ? `${d.rssi} dBm` : '—';
+    document.getElementById('wifi-info-mac').textContent  = d.mac ?? '—';
+    const isAP = (d.mode||'').toUpperCase().includes('AP');
+    badge.className = `wifi-badge ${isAP?'ap':'connected'}`;
+    document.getElementById('wifi-mode-label').textContent = isAP ? 'AP MODE' : 'CONNECTED';
+    document.getElementById('wifi-ip-label').textContent = d.ip ?? '';
+    document.getElementById('footer-mode').textContent = `WiFi · ${d.mode??'?'} · ${d.ip??'?'}`;
+    if (d.ap_ssid) document.getElementById('ap-ssid').value = d.ap_ssid;
+    if (d.ap_channel) document.getElementById('ap-channel').value = d.ap_channel;
+    if (d.sta_ssid) document.getElementById('sta-ssid').value = d.sta_ssid;
+    if (d.hostname) document.getElementById('sta-hostname').value = d.hostname;
+  } catch {}
+}
+
+// ── SSE ──────────────────────────────────────────────────────────
+let sseSource = null, liveConfig = null, liveStatus = null, sampleCount = 0;
+let lastSample = null;
+
+function initSSE() {
+  if (sseSource) return;
+  try {
+    sseSource = new EventSource('/api/events');
+    sseSource.addEventListener('status',  e => { try { handleStatus(JSON.parse(e.data)); } catch {} });
+    sseSource.addEventListener('sample',  e => { try { handleSample(JSON.parse(e.data)); } catch {} });
+    sseSource.addEventListener('config',  e => { try { handleConfig(JSON.parse(e.data)); } catch {} });
+    sseSource.onerror = () => {};
+  } catch {}
+}
+
+function handleStatus(s) {
+  liveStatus = s;
+  const badge = document.getElementById('acq-badge');
+  const isErr = s.error && s.error>0 && s.error<16;
+  badge.className = `badge ${isErr?'badge-danger':s.acquiring?'badge-accent':''}`;
+  badge.textContent = isErr?'ERROR':s.acquiring?'RUNNING':'IDLE';
+  const btn = document.getElementById('btn-start');
+  btn.disabled = false;
+  btn.textContent = s.acquiring ? 'STOP' : 'START';
+  btn.className = `btn btn-sm ${s.acquiring?'btn-danger':'btn-primary'}`;
+  document.getElementById('dbg-status').textContent = [
+    `Ready: ${s.ready?'YES':'NO'}`,
+    `Acquiring: ${s.acquiring?'YES':'NO'}`,
+    `Error: ${s.error??0}`,
+    `Samples: ${s.sampleCount??0}`,
+    `Uptime: ${((s.uptimeMs??0)/1000).toFixed(1)} s`,
+  ].join('\n');
+}
+
+function handleConfig(c) {
+  liveConfig = c;
+  const GAINS = [0.5,1,2,4,8,16,32,64,128,256,512,1024,2048];
+  const gain = GAINS[c.gainCode] ?? '?';
+  document.getElementById('hdr-gain').textContent = `${gain}×`;
+  document.getElementById('hdr-integration').textContent = `${Number(c.integrationMs).toFixed(2)} ms`;
+  document.getElementById('hdr-led').textContent = c.ledAuto?'AUTO':c.ledEnabled?'ON':'OFF';
+
+  // Update LED quick-toggle to reflect actual device state
+  const ledEnabled = c.ledAuto ? false : !!c.ledEnabled; // ledAuto handled separately
+  updateLEDToggleUI(c.ledEnabled || c.ledAuto);
+
+  const rows = [
+    ['Gain',`${gain}×`],['Integration',`${Number(c.integrationMs).toFixed(3)} ms`],
+    ['LED Current',`${c.ledCurrentMa} mA`],['LED',c.ledAuto?'AUTO':c.ledEnabled?'ON':'OFF'],
+    ['SMUX',`${c.smux} ch`],['Autozero',c.autozero===1?'Before first':c.autozero===2?'Every':'Off'],
+    ['Period',`${c.intervalMs} ms`],['ADC FS',c.adcFullScale?`${c.adcFullScale}`:'—'],
+  ];
+  document.getElementById('cfg-live').innerHTML = rows.map(([k,v]) =>
+    `<div class="cfg-row"><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+  const sb = document.getElementById('cfg-state-badge');
+  sb.textContent = c.valid?'CONFIG VALID':'NOT AVAILABLE';
+  sb.className = `badge ${c.valid?'badge-success':''}`;
+  document.getElementById('cfg-live-badge').textContent = c.valid?'LIVE':'READ ONLY';
+  document.getElementById('cfg-live-badge').className = `card-badge ${c.valid?'live':''}`;
+  // Pre-fill form
+  document.getElementById('cfg-gain').value = String(c.gainCode??7);
+  document.getElementById('cfg-integration').value = Number(c.integrationMs).toFixed(3);
+  document.getElementById('cfg-led-current').value = c.ledCurrentMa??10;
+  document.getElementById('cfg-smux').value = String(c.smux??18);
+  document.getElementById('cfg-autozero').value = String(c.autozero??1);
+  document.getElementById('cfg-period').value = c.intervalMs??500;
+  document.getElementById('cfg-led-enabled').checked = !!c.ledEnabled;
+  document.getElementById('cfg-led-auto').checked = !!c.ledAuto;
+  document.getElementById('settings-fieldset').disabled = false;
+  document.getElementById('btn-apply').disabled = false;
+  document.getElementById('btn-refresh').disabled = false;
+}
+
+function handleSample(s) {
+  lastSample = s;     // store for capture save
+  sampleCount++;
+  liveChart.update(s, liveConfig?.adcFullScale ?? 0);
+  document.getElementById('btn-log').disabled = false;
+
+  // Update calibration live column
+  const vals = new Map(s.channels||[]);
+  CAL_CHANNELS.forEach(k => {
+    const el = document.getElementById(`cal-live-${k}`);
+    if (el) el.textContent = vals.has(k) ? String(vals.get(k)) : '—';
+  });
+
+  // Color metrics — calibration is applied server-side, use values as-is
+  const metrics = computeColorMetrics(vals, {});
+  updateColorPanel(metrics);
+
+  // Flicker
+  const fhz = s.flickerHz ?? 0;
+  const fEl  = document.getElementById('val-flicker');
+  const fSub = document.getElementById('val-flicker-sub');
+  if (fhz === 100 || fhz === 120) {
+    fEl.textContent  = `${fhz} Hz`;
+    fEl.style.color  = 'var(--warning)';
+    fSub.textContent = fhz === 100 ? '100 Hz (EU mains)' : '120 Hz (US mains)';
+    fSub.style.color = 'var(--warning)';
+  } else {
+    fEl.textContent  = 'None';
+    fEl.style.color  = 'var(--success)';
+    fSub.textContent = 'No flicker detected';
+    fSub.style.color = '';
+  }
+
+  document.getElementById('dbg-sample').textContent = [
+    `#${s.sequence} | ${s.timestampMs} ms | Gain: ${s.gain}× | Sat: ${s.saturated?'YES':'No'} | Flicker: ${fhz||'—'} Hz`,
+    '',
+    ...(s.channels||[]).map(([n,v]) => `${n.padEnd(10)} ${String(v).padStart(5)} counts`),
+  ].join('\n');
+  document.getElementById('dbg-received').textContent = `${sampleCount} samples received`;
+}
+
+// ── LED quick-toggle (header) ────────────────────────────────────
+let ledState = false;  // tracks current LED on/off
+
+function updateLEDToggleUI(on) {
+  ledState = !!on;
+  const btn = document.getElementById('btn-led-toggle');
+  btn.classList.toggle('on', ledState);
+  document.getElementById('led-toggle-label').textContent = ledState ? 'LED ON' : 'LED OFF';
+}
+
+document.getElementById('btn-led-toggle').addEventListener('click', async () => {
+  if (!liveConfig) { toast('Connect sensor first', 'info'); return; }
+  const newState = !ledState;
+  // Send a config update with only LED changed; preserve all other settings
+  const body = {
+    gainCode:      liveConfig.gainCode,
+    integrationMs: liveConfig.integrationMs,
+    ledCurrentMa:  liveConfig.ledCurrentMa,
+    ledEnabled:    newState,
+    ledAuto:       false,          // manual override turns off auto
+    smux:          liveConfig.smux,
+    autozero:      liveConfig.autozero,
+    intervalMs:    liveConfig.intervalMs,
+  };
+  try {
+    await apiPost('/api/config', body);
+    updateLEDToggleUI(newState);
+    toast(`LED ${newState?'ON':'OFF'}`, 'info');
+    log(`LED ${newState?'ON':'OFF'} via quick-toggle`);
+  } catch (e) { toast(`LED toggle failed: ${e.message}`, 'error'); }
+});
+
+// ── Sensor controls ──────────────────────────────────────────────
+document.getElementById('btn-start').addEventListener('click', async () => {
+  const running = liveStatus?.acquiring;
+  try {
+    await apiPost('/api/command', { cmd: running?'STOP':'START' });
+    log(`Command: ${running?'STOP':'START'}`);
+  } catch (e) { toast(`Command failed: ${e.message}`, 'error'); }
+});
+
+document.getElementById('btn-refresh').addEventListener('click', async () => {
+  try { await apiPost('/api/command', { cmd:'GET_CONFIG' }); log('GET_CONFIG'); }
+  catch (e) { toast(`Refresh failed: ${e.message}`, 'error'); }
+});
+
+document.getElementById('btn-apply').addEventListener('click', async () => {
+  const body = {
+    gainCode:      Number(document.getElementById('cfg-gain').value),
+    integrationMs: Number(document.getElementById('cfg-integration').value),
+    ledCurrentMa:  Number(document.getElementById('cfg-led-current').value),
+    ledEnabled:    document.getElementById('cfg-led-enabled').checked,
+    ledAuto:       document.getElementById('cfg-led-auto').checked,
+    smux:          Number(document.getElementById('cfg-smux').value),
+    autozero:      Number(document.getElementById('cfg-autozero').value),
+    intervalMs:    Number(document.getElementById('cfg-period').value),
+  };
+  try {
+    await apiPost('/api/config', body);
+    toast('Configuration applied', 'success');
+    log('APPLY_CONFIG sent');
+  } catch (e) { toast(`Apply failed: ${e.message}`, 'error'); }
+});
+
+// ── Capture dialog + save ────────────────────────────────────────
+document.getElementById('btn-log').addEventListener('click', () => {
+  if (!lastSample) { toast('No sample available yet', 'info'); return; }
+  document.getElementById('capture-desc').value = '';
+  document.getElementById('capture-dialog').showModal();
+});
+
+document.getElementById('btn-capture-cancel').addEventListener('click', () =>
+  document.getElementById('capture-dialog').close()
+);
+
+document.getElementById('btn-capture-save').addEventListener('click', async () => {
+  const desc = document.getElementById('capture-desc').value.trim();
+  // Optimistically close dialog, then save
+  document.getElementById('capture-dialog').close();
+  try {
+    const result = await apiPost('/api/captures', { description: desc });
+    toast(`Capture #${result.id} saved`, 'success');
+    log(`CAPTURE #${result.id} saved: "${desc}"`);
+    // Refresh count
+    loadCaptures();
+  } catch (e) {
+    toast(`Save failed: ${e.message}`, 'error');
+    log(`ERROR capture save: ${e.message}`);
+  }
+});
+
+// ── Captures view ────────────────────────────────────────────────
+document.getElementById('btn-data-refresh').addEventListener('click', loadCaptures);
+
+async function loadCaptures() {
+  document.getElementById('data-status').textContent = 'Loading…';
+  try {
+    const list = await apiGet('/api/captures');
+    renderCaptures(list);
+    document.getElementById('data-count').textContent = `${list.length} / 100`;
+    document.getElementById('btn-data-csv').disabled = list.length === 0;
+    document.getElementById('btn-data-delete').disabled = list.length === 0;
+    document.getElementById('data-status').textContent = `${list.length} record(s)`;
+  } catch (e) {
+    document.getElementById('data-status').textContent = `Error: ${e.message}`;
+    toast(`Load failed: ${e.message}`, 'error');
+  }
+}
+
+function renderCaptures(list) {
+  const GAINS = [0.5,1,2,4,8,16,32,64,128,256,512,1024,2048];
+  const tbody = document.getElementById('data-rows');
+  if (!list.length) { tbody.innerHTML = '<tr><td colspan="8" style="padding:12px;color:var(--text3);text-align:center">No captures saved yet</td></tr>'; return; }
+  tbody.innerHTML = list.map(r => `
+    <tr>
+      <td><input type="checkbox" data-id="${r.id}"></td>
+      <td>${r.id}</td>
+      <td style="max-width:160px;overflow-wrap:anywhere">${r.description||'—'}</td>
+      <td style="color:var(--text2)">${(r.uptimeMs/1000).toFixed(1)} s</td>
+      <td>${GAINS[r.gainCode]??'?'}×</td>
+      <td>${Number(r.integrationMs).toFixed(2)} ms</td>
+      <td>${r.ledCurrentMa} mA</td>
+      <td><button class="btn btn-ghost btn-sm" onclick="viewCapture(${r.id})">View</button></td>
+    </tr>`).join('');
+}
+
+async function viewCapture(id) {
+  try {
+    const r = await apiGet(`/api/captures/${id}`);
+    document.getElementById('saved-record-card').hidden = false;
+    document.getElementById('saved-title').textContent = `#${r.id} — ${r.description||'No description'}`;
+    document.getElementById('saved-meta').textContent =
+      `Gain ${[0.5,1,2,4,8,16,32,64,128,256,512,1024,2048][r.gainCode]??'?'}×  ·  ${Number(r.integrationMs).toFixed(3)} ms  ·  ${r.ledCurrentMa} mA`;
+    if (!savedChart) savedChart = makeChart('saved-chart-host');
+    savedChart.update(r, r.adcFullScale ?? 0);
+  } catch (e) { toast(`Load failed: ${e.message}`, 'error'); }
+}
+
+document.getElementById('btn-data-csv').addEventListener('click', () => { window.location = '/api/captures/export.csv'; });
+document.getElementById('btn-data-delete').addEventListener('click', async () => {
+  const ids = [...document.querySelectorAll('#data-rows input[type=checkbox]:checked')].map(c=>Number(c.dataset.id));
+  if (!ids.length) { toast('Select records first','info'); return; }
+  if (!confirm(`Delete ${ids.length} capture(s)?`)) return;
+  try {
+    await apiPost('/api/captures/delete', {ids});
+    toast(`Deleted ${ids.length} record(s)`,'success');
+    loadCaptures();
+  } catch (e) { toast(`Delete failed: ${e.message}`,'error'); }
+});
+
+// ── WiFi settings ────────────────────────────────────────────────
+document.getElementById('btn-ap-apply').addEventListener('click', async () => {
+  try {
+    await apiPost('/api/wifi/config', {
+      mode:'ap', ssid:document.getElementById('ap-ssid').value,
+      pass:document.getElementById('ap-pass').value,
+      channel:Number(document.getElementById('ap-channel').value),
+      maxConn:Number(document.getElementById('ap-maxconn').value),
+      hidden:document.getElementById('ap-hidden').checked,
+    });
+    toast('AP config saved — restarting…','success');
+    setTimeout(loadWifiStatus,3000);
+  } catch (e) { toast(`WiFi config failed: ${e.message}`,'error'); }
+});
+
+document.getElementById('btn-sta-apply').addEventListener('click', async () => {
+  try {
+    await apiPost('/api/wifi/config', {
+      mode:'sta', ssid:document.getElementById('sta-ssid').value,
+      pass:document.getElementById('sta-pass').value,
+      hostname:document.getElementById('sta-hostname').value,
+      fallback:document.getElementById('sta-fallback').checked,
+      mdns:document.getElementById('adv-mdns').checked,
+    });
+    toast('STA config saved — connecting…','success');
+    setTimeout(loadWifiStatus,5000);
+  } catch (e) { toast(`WiFi config failed: ${e.message}`,'error'); }
+});
+
+document.getElementById('btn-sta-scan').addEventListener('click', async () => {
+  document.getElementById('scan-results').hidden = false;
+  document.getElementById('scan-list').innerHTML = '<p style="font-size:12px;color:var(--text2)">Scanning…</p>';
+  try {
+    const nets = await apiGet('/api/wifi/scan');
+    document.getElementById('scan-list').innerHTML = nets.map(n=>`
+      <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border-soft);font-size:12px">
+        <span style="cursor:pointer;color:var(--accent)" onclick="document.getElementById('sta-ssid').value='${n.ssid.replace(/'/g,"\\'")}'">${n.ssid}</span>
+        <span style="color:var(--text3)">${n.rssi} dBm · Ch${n.channel} · ${n.secure?'🔒':'🔓'}</span>
+      </div>`).join('');
+  } catch (e) { document.getElementById('scan-list').innerHTML = `<p style="color:var(--danger);font-size:12px">Scan failed: ${e.message}</p>`; }
+});
+
+document.getElementById('btn-factory-reset').addEventListener('click', async () => {
+  if (!confirm('Reset WiFi to defaults? Device will reboot in AP mode.')) return;
+  try { await apiPost('/api/wifi/reset',{}); toast('WiFi reset — rebooting…','info'); }
+  catch (e) { toast(`Reset failed: ${e.message}`,'error'); }
+});
+
+// ── Calibration ──────────────────────────────────────────────────
+document.getElementById('btn-cal-dark').addEventListener('click', () => runCalCapture('dark'));
+document.getElementById('btn-cal-white').addEventListener('click', () => runCalCapture('white'));
+
+async function runCalCapture(type) {
+  if (!lastSample) { toast('No sample — start measurement first','info'); return; }
+  const progWrap = document.getElementById('cal-progress');
+  const progBar  = document.getElementById('cal-progress-bar');
+  const progLbl  = document.getElementById('cal-progress-label');
+  progWrap.hidden = false;
+  progLbl.textContent = `Capturing ${type} reference…`;
+  progBar.style.width = '0%';
+  let pct=0;
+  const timer = setInterval(()=>{ pct=Math.min(pct+10,90); progBar.style.width=`${pct}%`; },200);
+  try {
+    const result = await apiPost('/api/calibration/capture', {type});
+    clearInterval(timer);
+    progBar.style.width='100%';
+    progLbl.textContent = `${type==='dark'?'Dark':'White'} reference captured`;
+    document.getElementById(`cal-${type}-ts`).textContent = new Date().toLocaleTimeString();
+    document.getElementById(`cal-${type}-card`).hidden = false;
+    buildCalGrid(`cal-${type}-grid`, result.values||{}, false);
+    toast(`${type==='dark'?'Dark':'White'} reference captured`,'success');
+    updateCalStatus();
+    setTimeout(()=>{ progWrap.hidden=true; progBar.style.width='0%'; },1500);
+  } catch (e) {
+    clearInterval(timer);
+    progWrap.hidden = true;
+    toast(`Capture failed: ${e.message}`,'error');
+  }
+}
+
+function updateCalStatus() {
+  const hasDark  = document.getElementById('cal-dark-ts').textContent !== '—';
+  const hasWhite = document.getElementById('cal-white-ts').textContent !== '—';
+  const badge = document.getElementById('cal-status-badge');
+  if (hasDark && hasWhite) { badge.textContent='CALIBRATED'; badge.className='badge badge-success'; }
+  else if (hasDark || hasWhite) { badge.textContent='PARTIAL'; badge.className='badge badge-warning'; }
+  else { badge.textContent='UNCALIBRATED'; badge.className='badge'; }
+}
+
+// Apply & Save — single button that writes to device AND updates live factors
+document.getElementById('btn-cal-apply').addEventListener('click', async () => {
+  const factors = {};
+  CAL_CHANNELS.forEach(k => {
+    const el = document.getElementById(`cal-factor-${k}`);
+    factors[k] = el ? (Number(el.value) || 1.0) : 1.0;
+  });
+  log(`CAL sending: ${JSON.stringify(factors)}`);
+  try {
+    const result = await apiPost('/api/calibration/factors', factors);
+    log(`CAL response: ${JSON.stringify(result)}`);
+    if (result.ok === false) throw new Error(result.error || 'Device rejected factors');
+    // Update in-memory so color math and chart use them immediately
+    Object.assign(appliedFactors, factors);
+    document.getElementById('cal-save-ts').textContent = new Date().toLocaleTimeString();
+    toast('Calibration applied and saved ✓', 'success');
+  } catch (e) {
+    log(`CAL ERROR: ${e.message}`);
+    toast(`Save failed: ${e.message}`, 'error');
+  }
+});
+
+// Save button — same as apply
+document.getElementById('btn-cal-save').addEventListener('click', async () => {
+  const factors = {};
+  CAL_CHANNELS.forEach(k => {
+    const el = document.getElementById(`cal-factor-${k}`);
+    factors[k] = el ? (Number(el.value) || 1.0) : 1.0;
+  });
+  log(`CAL save sending: ${JSON.stringify(factors)}`);
+  try {
+    const result = await apiPost('/api/calibration/factors', factors);
+    log(`CAL save response: ${JSON.stringify(result)}`);
+    if (result.ok === false) throw new Error(result.error || 'Device rejected factors');
+    Object.assign(appliedFactors, factors);
+    document.getElementById('cal-save-ts').textContent = new Date().toLocaleTimeString();
+    toast('Calibration saved ✓', 'success');
+  } catch (e) {
+    log(`CAL save ERROR: ${e.message}`);
+    toast(`Save failed: ${e.message}`, 'error');
+  }
+});
+
+document.getElementById('btn-cal-reset').addEventListener('click', async () => {
+  if (!confirm('Reset all calibration data?')) return;
+  try {
+    await apiPost('/api/calibration/reset',{});
+    CAL_CHANNELS.forEach(k => {
+      const el = document.getElementById(`cal-factor-${k}`);
+      if (el) el.value='1.000';
+      appliedFactors[k] = 1.0;
+    });
+    document.getElementById('cal-dark-ts').textContent  = '—';
+    document.getElementById('cal-white-ts').textContent = '—';
+    document.getElementById('cal-save-ts').textContent  = '—';
+    document.getElementById('cal-dark-card').hidden  = true;
+    document.getElementById('cal-white-card').hidden = true;
+    updateCalStatus();
+    toast('Calibration reset','info');
+  } catch (e) { toast(`Reset failed: ${e.message}`,'error'); }
+});
+
+document.getElementById('btn-cal-load').addEventListener('click', async () => {
+  try {
+    const data = await apiGet('/api/calibration/factors');
+    let loaded = 0;
+    CAL_CHANNELS.forEach(k => {
+      const el = document.getElementById(`cal-factor-${k}`);
+      if (el && data[k] !== undefined) {
+        el.value = Number(data[k]).toFixed(3);
+        appliedFactors[k] = Number(data[k]);
+        loaded++;
+      }
+    });
+    toast(`Calibration loaded (${loaded} channels)`, 'success');
+    log(`CAL loaded: ${JSON.stringify(data)}`);
+  } catch (e) { toast(`Load failed: ${e.message}`,'error'); }
+});
+
+document.getElementById('btn-cal-export').addEventListener('click', () => {
+  const factors = {};
+  CAL_CHANNELS.forEach(k => {
+    const el = document.getElementById(`cal-factor-${k}`);
+    factors[k] = el ? (Number(el.value)||1.0) : 1.0;
+  });
+  const blob = new Blob([JSON.stringify({version:1,factors},null,2)],{type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'spectra-calibration.json';
+  a.click();
+});
+
+document.getElementById('btn-cal-import').addEventListener('click', () =>
+  document.getElementById('cal-import-file').click()
+);
+document.getElementById('cal-import-file').addEventListener('change', e => {
+  const file = e.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      const f = data.factors || data;
+      CAL_CHANNELS.forEach(k => {
+        const el = document.getElementById(`cal-factor-${k}`);
+        if (el && f[k] !== undefined) { el.value=Number(f[k]).toFixed(3); appliedFactors[k]=Number(f[k]); }
+      });
+      toast('Calibration imported','success');
+    } catch { toast('Invalid calibration file','error'); }
+  };
+  reader.readAsText(file);
+  e.target.value='';
+});
+
+// ── Gain select ──────────────────────────────────────────────────
+const GAINS = [0.5,1,2,4,8,16,32,64,128,256,512,1024,2048];
+document.getElementById('cfg-gain').replaceChildren(
+  ...GAINS.map((g,i) => new Option(`${g}×`, String(i)))
+);
+
+// ── Init ─────────────────────────────────────────────────────────
+loadWifiStatus();
+initSSE();
+loadCaptures();
+loadCalibrationFromDevice();   // restore saved factors + dark/white state on page load
+setInterval(loadWifiStatus, 30000);
+log('Spectra WiFi UI ready');
+
+async function loadCalibrationFromDevice() {
+  try {
+    const data = await apiGet('/api/calibration/factors');
+    let loaded = 0;
+    CAL_CHANNELS.forEach(k => {
+      const el = document.getElementById(`cal-factor-${k}`);
+      if (el && data[k] !== undefined) {
+        el.value = Number(data[k]).toFixed(3);
+        appliedFactors[k] = Number(data[k]);
+        loaded++;
+      }
+    });
+    // Restore dark/white badge state
+    if (data.hasDark) {
+      document.getElementById('cal-dark-ts').textContent = 'Saved';
+      document.getElementById('cal-dark-card').hidden = false;
+    }
+    if (data.hasWhite) {
+      document.getElementById('cal-white-ts').textContent = 'Saved';
+      document.getElementById('cal-white-card').hidden = false;
+    }
+    updateCalStatus();
+    if (loaded > 0) log(`CAL restored: ${loaded} channels from device`);
+  } catch (e) {
+    log(`CAL load on start failed: ${e.message}`);
+  }
+}
+</script>
+</body>
+</html>
